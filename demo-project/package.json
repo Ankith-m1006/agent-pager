@@ -1,0 +1,7 @@
+{
+  "name": "demo-api",
+  "private": true,
+  "scripts": {
+    "db:migrate": "node -e \"console.log('pretend migration on', process.argv[1] || 'dev')\""
+  }
+}

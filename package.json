@@ -1,0 +1,21 @@
+{
+  "name": "agent-pager",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 5173 --strictPort",
+    "build": "tsc --noEmit && vite build",
+    "sim": "evenhub-simulator http://localhost:5173 --automation-port 9898",
+    "sim:mock": "evenhub-simulator \"http://localhost:5173/?mock=1\" --automation-port 9898",
+    "bridge": "node bridge/server.mjs"
+  },
+  "dependencies": {
+    "@evenrealities/even_hub_sdk": "0.0.16"
+  },
+  "devDependencies": {
+    "@evenrealities/evenhub-simulator": "0.9.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8"
+  }
+}
