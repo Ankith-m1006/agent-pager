@@ -11,7 +11,7 @@ Claude Code (demo-project)                 laptop                            pho
 ```
 
 ## Rules (safety)
-1. Only an explicit human action approves: a tap on the glasses (or the Approve button in Telegram, later).
+1. Only an explicit human action approves: a tap on the glasses or the Approve button in Telegram (owner chat only).
 2. Fail closed everywhere: bridge timeout (60 s) = DENY; bridge unreachable = DENY; bad reply = DENY;
    a late tap after the timeout shows "NOT DELIVERED -> DENIED" on the glasses.
 3. The hook lives ONLY in `demo-project/.claude/settings.json`. Nothing in the user's global or other settings.
@@ -41,22 +41,27 @@ Risk HIGH: touches production
 TAP ok   2xTAP deny   HOLD speak   41s
 ```
 
-## Spoken fix (next)
-HOLD (LONG_PRESS_EVENT) -> `audioControl(true, Glasses)`, stream PCM frames to `POST /api/audio/:id`;
-RELEASE -> bridge wraps PCM as WAV, transcribes (Gemini free tier or existing OpenAI key; see RESEARCH.md),
-glasses show `FIX: "use the dev database instead"  TAP send / 2xTAP cancel`. Send = DENY with
-`message: "The user answered on their glasses: use the dev database instead"`, which Claude Code shows to
-Claude, so it retries the right way. Fallback: a list of 3 preset fixes (swipe + tap) when STT is off.
+## Spoken fix (built 28 Nov)
+HOLD on a card -> if the bridge has a speech-to-text key, `audioControl(true, Glasses)` and the app buffers the PCM
+frames (16 kHz, 16-bit, mono, max 15 s); RELEASE -> one `POST /api/transcribe` (raw PCM) -> the bridge wraps it as
+WAV and transcribes (Gemini first, else OpenAI; key only in the bridge). The heard text becomes the first option
+in the fix list, above 3 presets. No key = the list opens straight away with the presets.
+Fix list: SWIPE up/down to pick, TAP to send (350 ms double-tap guard), 2xTAP back to the card, HOLD to re-record.
+Send on a permission card = DENY with `message` = the fix, which Claude Code shows to Claude, so it retries the right way.
 
-## Failing step (next)
-`PostToolUseFailure` hook (stdin has `error`) -> bridge `POST /api/notify` -> card "STEP FAILED: npm test ->
-Error: Cannot find module 'express'"; TAP = dismiss, HOLD = speak a hint. A hint is returned to Claude
-through the next PermissionRequest/`additionalContext` (PostToolUseFailure can only add context, not block).
+## Failing step (built 28 Nov)
+`PostToolUseFailure` hook (matcher Bash, timeout 45 s) -> the same `POST /api/request`, kind `failure`, held open
+for 30 s (`PAGER_FAILURE_TIMEOUT_SEC`). Card: `STEP FAILED: npm test -> Error: Cannot find module 'express'`.
+TAP/2xTAP = dismiss (hook prints nothing). HOLD = hint list (spoken or preset); the hint goes back as
+`hookSpecificOutput.additionalContext`. Timeout = nothing said, the agent carries on. This hook can never block or approve.
 
-## Telegram (plan; Ankith creates the bot)
+## Telegram (built 28 Nov; Ankith creates the bot)
 - Ankith: BotFather -> `/newbot` -> paste token into `.env` as `TELEGRAM_BOT_TOKEN`; send the bot one message;
   we read his chat id once via `getUpdates` and store `TELEGRAM_CHAT_ID` (only that chat is accepted).
-- Bridge: on new request, `sendMessage` with the card text + inline keyboard [Approve] [Deny] [Reply with fix];
+- Keys are read ONLY from this project's .env (bridge/env.mjs drops any shell-wide TELEGRAM_BOT_TOKEN etc.).
+  If TELEGRAM_CHAT_ID is empty, the first private message to the bot pairs it and the bridge prints the chat id once.
+- Bridge: on new request, `sendMessage` with the card text + inline keyboard [Approve] [Deny] (failure: [Dismiss]);
+  reply to the card message with text or a voice note = a fix;
   long-poll `getUpdates` (no public webhook needed); callback -> `finish(id, ...)` with `via: 'telegram'`.
   When decided anywhere, `editMessageText` to show "Approved on glasses" so both channels stay in sync.
   Voice note reply in Telegram -> same STT path -> fix message.

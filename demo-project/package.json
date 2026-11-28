@@ -1,7 +1,10 @@
 {
   "name": "demo-api",
   "private": true,
+  "type": "commonjs",
   "scripts": {
-    "db:migrate": "node -e \"console.log('pretend migration on', process.argv[1] || 'dev')\""
+    "start": "node server.js",
+    "test": "node --test",
+    "db:migrate": "node scripts/migrate.js"
   }
 }
