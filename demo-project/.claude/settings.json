@@ -1,4 +1,7 @@
 {
+  "permissions": {
+    "defaultMode": "default"
+  },
   "hooks": {
     "PermissionRequest": [
       {
@@ -40,6 +43,21 @@
               "${CLAUDE_PROJECT_DIR}/.claude/hooks/done.mjs"
             ],
             "timeout": 60
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/failure.mjs"
+            ],
+            "timeout": 45
           }
         ]
       }

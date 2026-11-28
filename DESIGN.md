@@ -87,3 +87,10 @@ running out goes back to the card. Deny and fixes stay one action. LOW/MED appro
 `/api/pending` returns `queued` and today's `stats`; the head shows `+N waiting`. The idle screen shows today's
 tally (approved, denied, fixes, tasks, timed out). The phone-side page (index.html) mirrors the live card
 (with the diff) and lists the last 8 decisions with who answered and the fix text.
+
+## Verified with the real Claude Code CLI (28 Nov, claude -p in demo-project)
+- Stop hook: DONE card -> next task -> Claude continued; close -> Claude stopped.
+- Failed npm test -> failure card -> hint reached Claude (it quoted it back).
+- db:migrate --env=production -> card -> deny with "use --env=dev" -> Claude re-ran with --env=dev (second card) -> DONE.
+- Gotcha: a user-level `defaultMode: auto` skips permission prompts, so nothing reaches the pager.
+  demo-project/.claude/settings.json sets `permissions.defaultMode: "default"` (project beats user).

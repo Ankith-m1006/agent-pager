@@ -37,14 +37,14 @@ It is safe by default: no answer in 60 seconds is a deny, an unreachable bridge 
 and nothing ever approves on its own. The hooks live only in one project's settings.
 
 **How it's built:**
-- Claude Code hooks (`PermissionRequest`, `PostToolUseFailure`, `Stop`) post each event to a small local bridge
+- Claude Code hooks (`PermissionRequest`, `PostToolUse`/`PostToolUseFailure`, `Stop`) post each event to a small local bridge
   (Node, zero dependencies) that holds the request open until a human answers.
 - Glasses app: TypeScript web app on the Even Hub SDK (text containers, touch/ring events, glasses mic).
   Built and tested in the Even Hub simulator.
 - Spoken fix: the glasses mic records while you hold; the bridge turns it into text with Gemini
   (the key never reaches the glasses). Three preset fixes work with no network at all.
 - Telegram: Bot API long polling, inline buttons, owner chat only.
-- 15 end-to-end tests for the bridge and all three hooks.
+- 17 end-to-end tests for the bridge and every hook, plus runs against the real Claude Code CLI.
 
 **Read and write:** read = one card with the command and its risk; write = one tap, or one spoken sentence, in seconds.
 

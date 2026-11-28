@@ -29,10 +29,11 @@ npm run bridge          # terminal 1: local bridge on 127.0.0.1:8787
 npm run dev             # terminal 2: glasses app on :5173
 npm run sim             # terminal 3: Even Hub simulator (automation API on :9898)
 cd demo-project && claude   # terminal 4: permission prompts, failed commands and "done" now go to the glasses
-npm test                # bridge + all three hooks end to end (15 tests, no keys, no network)
+npm test                # bridge + all hooks end to end (17 tests, no keys, no network)
 ```
 Mock mode without the bridge: `npm run sim:mock`.
 
-The hooks (`PermissionRequest`, `PostToolUseFailure`, `Stop`) live only in `demo-project/.claude/settings.json`,
-so nothing changes in your other projects. See DESIGN.md (how it works, safety rules) and RESEARCH.md (SDK facts).
+The hooks (`PermissionRequest`, `PostToolUse` + `PostToolUseFailure`, `Stop`) live only in `demo-project/.claude/settings.json`,
+so nothing changes in your other projects. That file also sets `permissions.defaultMode: "default"`: in auto or
+bypass mode Claude Code never asks, so there would be nothing to page you about. See DESIGN.md (how it works, safety rules) and RESEARCH.md (SDK facts).
 Screens: `docs/screens/`.

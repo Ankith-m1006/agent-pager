@@ -175,3 +175,24 @@ test('today tally counts approvals, fixes, tasks and timeouts', async () => {
   assert.equal(stats.tasks, 1);
   assert.equal(stats.timedOut, 1);
 });
+
+test('PostToolUse: a failing command (no exit code given) is spotted from its output', async () => {
+  const out = "test at test\app.test.js:4:1\n✖ app loads (6.9ms)\n  Error: Cannot find module 'express'\n  Require stack:";
+  const hook = runHook('failure.mjs', { hook_event_name: 'PostToolUse', tool_name: 'Bash', tool_input: { command: 'npm test' },
+    tool_response: { stdout: out, stderr: '', interrupted: false }, cwd: '/x/demo-api' });
+  const r = await waitPending();
+  assert.equal(r.summary, "npm test  ->  Error: Cannot find module 'express'");
+  await decide(r.id, 'allow', 'Install the missing package, then retry.');
+  const res = await hook;
+  assert.equal(res.out.hookSpecificOutput.hookEventName, 'PostToolUse');
+  assert.match(res.out.hookSpecificOutput.additionalContext, /Install the missing package/);
+});
+
+test('PostToolUse: a command that worked shows nothing and returns at once', async () => {
+  const t0 = Date.now();
+  const res = await runHook('failure.mjs', { hook_event_name: 'PostToolUse', tool_name: 'Bash', tool_input: { command: 'ls' },
+    tool_response: { stdout: 'server.js\npackage.json\nerrors.md', stderr: '', interrupted: false }, cwd: '/x/demo-api' });
+  assert.equal(res.out, null);
+  assert.ok(Date.now() - t0 < 1500);
+  assert.equal(await pendingNow(), null);
+});
