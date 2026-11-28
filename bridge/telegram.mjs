@@ -25,14 +25,20 @@ const short = (id) => id.slice(0, 8);
 const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
 
 function cardText(r) {
+  if (r.kind === 'done') {
+    return `<b>AGENT PAGER</b> · ${esc(r.repo)} · <b>[DONE]</b>\nClaude finished:\n${esc(r.summary)}\n\n` +
+      `<i>Reply with the next task (text or voice) to keep it going.</i>`;
+  }
   const head = r.kind === 'failure' ? 'STEP FAILED' : `${r.tool} wants to run`;
-  return `<b>AGENT PAGER</b> · ${esc(r.repo)} · <b>[${r.risk}]</b>\n${esc(head)}:\n<code>${esc(r.summary)}</code>\n` +
-    `Risk ${r.risk}: ${esc(r.why)}\n\n<i>Reply to this message (text or voice) to send a fix.</i>`;
+  const diff = r.detail?.length ? `\n<pre>${esc(r.detail.slice(0, 12).join('\n'))}${r.detail.length > 12 ? '\n...' : ''}</pre>` : '';
+  return `<b>AGENT PAGER</b> · ${esc(r.repo)} · <b>[${r.risk}]</b>\n${esc(head)}:\n<code>${esc(r.summary)}</code>${diff}\n` +
+    `Risk ${r.risk}: ${esc(r.why)}\n\n<i>Reply to this message (text or voice) to send a ${r.kind === 'failure' ? 'hint' : 'fix'}.</i>`;
 }
 
 function keyboard(r) {
   const s = short(r.id);
   if (r.kind === 'failure') return { inline_keyboard: [[{ text: 'Dismiss', callback_data: `ok:${s}` }]] };
+  if (r.kind === 'done') return { inline_keyboard: [[{ text: 'Close', callback_data: `ok:${s}` }]] };
   return { inline_keyboard: [[{ text: '✅ Approve', callback_data: `ok:${s}` }, { text: '⛔ Deny', callback_data: `no:${s}` }]] };
 }
 
@@ -107,8 +113,10 @@ export function startTelegram(hub) {
       if (!mid) return;
       sent.delete(r.id);
       const where = { glasses: 'on the glasses', telegram: 'in Telegram', timeout: 'by timeout (no answer)', closed: '(agent cancelled)' }[out.via] ?? `via ${out.via}`;
-      const verdict = r.kind === 'failure' ? (out.message ? 'HINT SENT' : 'DISMISSED') : out.decision === 'allow' ? 'APPROVED' : 'DENIED';
-      const text = `<b>${verdict}</b> ${esc(where)}\n<code>${esc(r.summary)}</code>${out.message && out.via !== 'timeout' && out.via !== 'closed' ? `\nFix: ${esc(out.message)}` : ''}`;
+      const verdict = r.kind === 'failure' ? (out.message ? 'HINT SENT' : 'DISMISSED')
+        : r.kind === 'done' ? (out.message ? 'NEXT TASK SENT' : 'CLOSED')
+        : out.message ? 'FIX SENT' : out.decision === 'allow' ? 'APPROVED' : 'DENIED';
+      const text = `<b>${verdict}</b> ${esc(where)}\n<code>${esc(r.summary)}</code>${out.message && out.via !== 'timeout' && out.via !== 'closed' ? `\n${r.kind === 'done' ? 'Task' : 'Fix'}: ${esc(out.message)}` : ''}`;
       await call('editMessageText', { chat_id: CHAT, message_id: mid, text, parse_mode: 'HTML' }).catch(() => {});
     },
   };

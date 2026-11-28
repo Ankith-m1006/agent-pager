@@ -66,3 +66,24 @@ TAP/2xTAP = dismiss (hook prints nothing). HOLD = hint list (spoken or preset); 
   When decided anywhere, `editMessageText` to show "Approved on glasses" so both channels stay in sync.
   Voice note reply in Telegram -> same STT path -> fix message.
 - Zero dependencies (plain `fetch` to api.telegram.org).
+
+## Done card: hands-free loop (built 28 Nov)
+`Stop` hook (`demo-project/.claude/hooks/done.mjs`) -> `POST /api/request` kind `done`, held 45 s (`PAGER_DONE_TIMEOUT_SEC`).
+Summary = `last_assistant_message` if Claude Code passes it, else the last assistant text in `transcript_path`.
+TAP/2xTAP = close (hook prints nothing, Claude stops). HOLD = next task (spoken or preset); the hook prints
+`{"decision":"block","reason":"Next task from the user ...: <task>"}` so Claude keeps working on it.
+Every continuation needs a fresh human answer, so it cannot loop by itself.
+
+## Reading the change before approving (built 28 Nov)
+For Edit / MultiEdit / Write the bridge adds `detail`: the change as `- old` / `+ new` lines (max 60, 70 chars each),
+and the summary becomes `edit server.js (+5 -1)`. The card shows 4 lines per page; SWIPE pages through them.
+Telegram shows the first 12 lines in a code block.
+
+## Two-step approve for HIGH risk (built 28 Nov)
+On a HIGH card the first TAP only opens "TAP AGAIN to approve" for 5 s; a second TAP approves, 2xTAP or the 5 s
+running out goes back to the card. Deny and fixes stay one action. LOW/MED approve with one tap.
+
+## Queue, tally, phone page (built 28 Nov)
+`/api/pending` returns `queued` and today's `stats`; the head shows `+N waiting`. The idle screen shows today's
+tally (approved, denied, fixes, tasks, timed out). The phone-side page (index.html) mirrors the live card
+(with the diff) and lists the last 8 decisions with who answered and the fix text.

@@ -16,7 +16,7 @@ let srv;
 before(async () => {
   // PAGER_TEST=1: keys are ignored, so the test never talks to Telegram or a speech-to-text API.
   srv = spawn(process.execPath, [join(root, 'bridge/server.mjs')], {
-    env: { ...process.env, PAGER_PORT: String(PORT), PAGER_TIMEOUT_SEC: '2', PAGER_FAILURE_TIMEOUT_SEC: '2',
+    env: { ...process.env, PAGER_PORT: String(PORT), PAGER_TIMEOUT_SEC: '2', PAGER_FAILURE_TIMEOUT_SEC: '2', PAGER_DONE_TIMEOUT_SEC: '2',
       PAGER_TEST: '1' },
     stdio: ['ignore', 'pipe', 'inherit'],
   });
@@ -122,4 +122,56 @@ test('risk labels', () => {
   assert.equal(classify('Bash', { command: 'git push --force origin main' }).level, 'HIGH');
   assert.equal(classify('Bash', { command: 'npm install express' }).level, 'MED');
   assert.equal(classify('Bash', { command: 'ls' }).level, 'LOW');
+});
+
+test('done: a spoken next task keeps Claude working (Stop hook blocks with the task)', async () => {
+  const hook = runHook('done.mjs', { hook_event_name: 'Stop', last_assistant_message: 'Added a /health route. 2 tests pass.', cwd: '/x/demo-api', stop_hook_active: false });
+  const r = await waitPending();
+  assert.equal(r.kind, 'done');
+  assert.match(r.summary, /health route/);
+  await decide(r.id, 'allow', 'Commit this with a clear message.');
+  const { out } = await hook;
+  assert.equal(out.decision, 'block');
+  assert.match(out.reason, /Commit this/);
+});
+
+test('done: closed or ignored = Claude stops as usual', async () => {
+  const hook = runHook('done.mjs', { hook_event_name: 'Stop', last_assistant_message: 'ok', cwd: '/x/demo-api' });
+  const r = await waitPending();
+  await decide(r.id, 'allow');
+  assert.equal((await hook).out, null);
+  assert.equal((await runHook('done.mjs', { hook_event_name: 'Stop', cwd: '/x/demo-api' })).out, null); // timeout
+});
+
+test('done: last message read from the transcript when not passed', async () => {
+  const { writeFileSync, mkdtempSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const p = join(mkdtempSync(join(tmpdir(), 'pager-')), 't.jsonl');
+  writeFileSync(p, [
+    JSON.stringify({ type: 'user', message: { role: 'user', content: 'hi' } }),
+    JSON.stringify({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: 'Installed express and fixed the test.' }] } }),
+  ].join('\n'));
+  const hook = runHook('done.mjs', { hook_event_name: 'Stop', transcript_path: p, cwd: '/x/demo-api' });
+  const r = await waitPending();
+  assert.match(r.summary, /Installed express/);
+  await decide(r.id, 'allow');
+  await hook;
+});
+
+test('edit cards carry the change as +/- lines', async () => {
+  const hook = runHook('pager.mjs', { hook_event_name: 'PermissionRequest', tool_name: 'Edit', cwd: '/x/demo-api',
+    tool_input: { file_path: 'C:/x/demo-api/server.js', old_string: "app.get('/', h);", new_string: "app.get('/', h);\napp.get('/health', ok);" } });
+  const r = await waitPending();
+  assert.equal(r.summary, 'edit server.js (+2 -1)');
+  assert.deepEqual(r.detail, ["- app.get('/', h);", "+ app.get('/', h);", "+ app.get('/health', ok);"]);
+  await decide(r.id, 'allow');
+  await hook;
+});
+
+test('today tally counts approvals, fixes, tasks and timeouts', async () => {
+  const { stats } = await (await fetch(`${B}/api/history`)).json();
+  assert.ok(stats.approved >= 2, 'approved');
+  assert.ok(stats.fixes >= 2, 'fixes + hints');
+  assert.equal(stats.tasks, 1);
+  assert.equal(stats.timedOut, 1);
 });

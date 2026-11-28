@@ -7,7 +7,9 @@
           {
             "type": "command",
             "command": "node",
-            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/pager.mjs"],
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/pager.mjs"
+            ],
             "timeout": 90
           }
         ]
@@ -20,8 +22,24 @@
           {
             "type": "command",
             "command": "node",
-            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/failure.mjs"],
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/failure.mjs"
+            ],
             "timeout": 45
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/done.mjs"
+            ],
+            "timeout": 60
           }
         ]
       }

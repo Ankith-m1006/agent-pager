@@ -28,18 +28,23 @@ the right way. Failed steps show up too, and a spoken hint goes into Claude's ne
 The same card appears in Telegram with Approve / Deny buttons, and you can reply with text or a voice note.
 Answer in either place and the other one updates.
 
+When Claude finishes, a DONE card shows what it did. Hold and say the next task, and Claude keeps working:
+a whole session run from your glasses. File edits show the actual changed lines, which you page through with a
+swipe before approving. High-risk commands (production, force push, secrets) need a second tap. Several
+requests queue up with a "+2 waiting" badge, and the idle screen keeps today's tally.
+
 It is safe by default: no answer in 60 seconds is a deny, an unreachable bridge is a deny, a late tap is refused,
 and nothing ever approves on its own. The hooks live only in one project's settings.
 
 **How it's built:**
-- Claude Code hooks (`PermissionRequest`, `PostToolUseFailure`) post each event to a small local bridge
+- Claude Code hooks (`PermissionRequest`, `PostToolUseFailure`, `Stop`) post each event to a small local bridge
   (Node, zero dependencies) that holds the request open until a human answers.
 - Glasses app: TypeScript web app on the Even Hub SDK (text containers, touch/ring events, glasses mic).
   Built and tested in the Even Hub simulator.
 - Spoken fix: the glasses mic records while you hold; the bridge turns it into text with Gemini
   (the key never reaches the glasses). Three preset fixes work with no network at all.
 - Telegram: Bot API long polling, inline buttons, owner chat only.
-- 10 end-to-end tests for the bridge and both hooks.
+- 15 end-to-end tests for the bridge and all three hooks.
 
 **Read and write:** read = one card with the command and its risk; write = one tap, or one spoken sentence, in seconds.
 

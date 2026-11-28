@@ -5,20 +5,47 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Agent Pager</title>
   <style>
-    body { margin: 0; font: 14px/1.4 system-ui, sans-serif; background: #fff; color: #111; padding: 16px; }
-    h1 { font-size: 18px; margin: 0 0 8px; }
-    #status { color: #555; margin-bottom: 12px; }
-    #log { font: 12px/1.5 ui-monospace, monospace; background: #f5f5f5; padding: 8px; border-radius: 6px; max-height: 50vh; overflow: auto; white-space: pre-wrap; }
-    button { font: inherit; padding: 6px 10px; margin: 0 6px 8px 0; }
+    :root { --ink: #101412; --muted: #5d6762; --line: #e3e8e5; --bg: #f6f8f7; --card: #fff;
+            --green: #1f9d55; --amber: #b7791f; --red: #c53030; --blue: #2b6cb0; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); padding: 16px; }
+    header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    h1 { font-size: 18px; margin: 0; letter-spacing: .02em; }
+    h1 span { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--green); margin-right: 8px; box-shadow: 0 0 0 4px #1f9d5522; }
+    #status { color: var(--muted); font-size: 12px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--line); border-radius: 12px; padding: 14px 14px 12px; }
+    .card.low { border-left-color: var(--green); } .card.med { border-left-color: var(--amber); }
+    .card.high, .card.fail { border-left-color: var(--red); } .card.done { border-left-color: var(--blue); }
+    .card .k { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+    .risk { font-weight: 700; color: var(--ink); } .q { background: var(--ink); color: #fff; border-radius: 9px; padding: 0 6px; }
+    .label { font-weight: 650; margin: 6px 0 4px; }
+    code, pre { font: 13px/1.45 ui-monospace, "Cascadia Mono", Consolas, monospace; }
+    .card code { display: block; background: var(--bg); border-radius: 8px; padding: 8px 10px; overflow-wrap: anywhere; }
+    pre { background: #0f1512; color: #c9f5d6; border-radius: 8px; padding: 8px 10px; margin: 8px 0 0; overflow-x: auto; white-space: pre; }
+    .why { color: var(--muted); font-size: 13px; margin-top: 8px; }
+    .hint { font-size: 12px; margin-top: 8px; color: var(--muted); border-top: 1px dashed var(--line); padding-top: 8px; }
+    .idle p { margin: 6px 0 0; color: var(--muted); }
+    h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 20px 0 8px; }
+    #history { list-style: none; margin: 0; padding: 0; }
+    #history li { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; margin-bottom: 8px; font-size: 13px; }
+    #history li span { color: var(--muted); font-size: 12px; }
+    #history li code { color: var(--muted); }
+    #history .empty { color: var(--muted); }
+    details { margin-top: 18px; color: var(--muted); font-size: 12px; }
+    #log { font: 11px/1.5 ui-monospace, monospace; background: #fff; border: 1px solid var(--line); padding: 8px; border-radius: 8px; max-height: 30vh; overflow: auto; white-space: pre-wrap; }
+    button { font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: #fff; margin: 8px 0; }
   </style>
 </head>
 <body>
-  <h1>Agent Pager</h1>
-  <div id="status">starting...</div>
-  <div>
+  <header><h1><span></span>Agent Pager</h1><div id="status">starting...</div></header>
+  <div id="card" class="card idle"><div class="k">Waiting</div><p>All quiet. Waiting for your agent.</p></div>
+  <h2>Today</h2>
+  <ul id="history"><li class="empty">Nothing yet today.</li></ul>
+  <details>
+    <summary>Debug</summary>
     <button id="mock">Send mock request</button>
-  </div>
-  <div id="log"></div>
+    <div id="log"></div>
+  </details>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>
