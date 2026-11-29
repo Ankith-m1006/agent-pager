@@ -48,7 +48,7 @@ and nothing ever approves on its own. The hooks live only in one project's setti
 
 **Read and write:** read = one card with the command and its risk; write = one tap, or one spoken sentence, in seconds.
 
-**Links:** repo https://github.com/Ankith-m1006/agent-pager · video <YouTube link>
+**Links:** repo https://github.com/Ankith-m1006/agent-pager · video https://youtu.be/MXsUYUA9eac
 
 ## Before you submit, check on the page
 - Is a public repo required at submission? (We make it public at step 2 anyway.)
